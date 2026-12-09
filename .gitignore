@@ -1,0 +1,23 @@
+# .NET 构建产物
+bin/
+obj/
+publish/
+
+# IDE 与编辑器配置
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# 测试与覆盖率报告
+TestResults/
+coverage/
+
+# 本地运行时存档与备份文件
+highscore.xml
+*.corrupt.bak
+*.tmp
+*.log
