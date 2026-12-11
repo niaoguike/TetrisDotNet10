@@ -47,21 +47,34 @@ public sealed class XmlHighScoreRepository : IHighScoreRepository
                         $"未检测到存档且无法写入磁盘（{initSave.WarningMessage}），已降级为内存模式。");
             }
 
-            // 以共享读写模式读取，尽可能兼容外部工具查看存档的场景
-            using var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (stream.Length == 0)
+            HighScoreRecord? deserialized;
+            bool isEmptyFile;
+
+            // 显式限定文件流作用域，确保在触发损坏恢复（备份并原子覆盖原文件）前释放读句柄
+            using (var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                isEmptyFile = stream.Length == 0;
+                if (!isEmptyFile)
+                {
+                    var readerSettings = new XmlReaderSettings
+                    {
+                        DtdProcessing = DtdProcessing.Prohibit,
+                        XmlResolver = null
+                    };
+
+                    using var xmlReader = XmlReader.Create(stream, readerSettings);
+                    deserialized = Serializer.Deserialize(xmlReader) as HighScoreRecord;
+                }
+                else
+                {
+                    deserialized = null;
+                }
+            }
+
+            if (isEmptyFile)
             {
                 return RecoverFromCorruption("存档文件为空");
             }
-
-            var readerSettings = new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null
-            };
-
-            using var xmlReader = XmlReader.Create(stream, readerSettings);
-            var deserialized = Serializer.Deserialize(xmlReader) as HighScoreRecord;
 
             if (deserialized is null || deserialized.Score < 0)
             {
