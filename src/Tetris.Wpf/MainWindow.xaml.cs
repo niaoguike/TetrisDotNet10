@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Diagnostics;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -20,12 +21,28 @@ public partial class MainWindow : Window
     private const int CellSize = 32;
     private const int PreviewCellSize = 26;
 
+    // 针对快速连按与同时按键的节流阈值（毫秒）
+    private const long MoveThrottleMs = 30;
+    private const long RotateThrottleMs = 45;
+    private const long HardDropThrottleMs = 80;
+
+    private static readonly Brush RunningBadgeBrush = CreateFrozenBrush("#34D399");
+    private static readonly Brush PausedBadgeBrush = CreateFrozenBrush("#FBBF24");
+    private static readonly Brush GameOverBadgeBrush = CreateFrozenBrush("#F87171");
+
     private readonly GameEngine _engine;
     private readonly IHighScoreRepository _highScoreRepository;
     private readonly DispatcherTimer _dropTimer;
 
     private readonly Rectangle[,] _boardCells = new Rectangle[GameConstants.BoardRows, GameConstants.BoardColumns];
     private readonly Rectangle[,] _previewCells = new Rectangle[4, 4];
+
+    private readonly HashSet<Key> _pressedKeys = [];
+    private readonly Stopwatch _inputClock = Stopwatch.StartNew();
+    private long _lastMoveTimestampMs = -1000;
+    private long _lastRotateTimestampMs = -1000;
+    private long _lastHardDropTimestampMs = -1000;
+    private bool _isProcessingInput;
 
     private int _highScore;
 
@@ -243,7 +260,7 @@ public partial class MainWindow : Window
                 OverlayPanel.Visibility = Visibility.Collapsed;
                 PauseButton.Content = "暂停 (P)";
                 StatusBadgeText.Text = "运行中 · 12×16";
-                StatusBadgeText.Foreground = (Brush)new BrushConverter().ConvertFromString("#34D399")!;
+                StatusBadgeText.Foreground = RunningBadgeBrush;
                 break;
 
             case GameStatus.Paused:
@@ -252,7 +269,7 @@ public partial class MainWindow : Window
                 OverlaySubtitleText.Text = "按 P 键继续对局";
                 PauseButton.Content = "继续 (P)";
                 StatusBadgeText.Text = "已暂停";
-                StatusBadgeText.Foreground = (Brush)new BrushConverter().ConvertFromString("#FBBF24")!;
+                StatusBadgeText.Foreground = PausedBadgeBrush;
                 break;
 
             case GameStatus.GameOver:
@@ -261,7 +278,7 @@ public partial class MainWindow : Window
                 OverlaySubtitleText.Text = $"最终得分：{state.ScoreHex}　按 R 重新开始";
                 PauseButton.Content = "暂停 (P)";
                 StatusBadgeText.Text = "对局结束";
-                StatusBadgeText.Foreground = (Brush)new BrushConverter().ConvertFromString("#F87171")!;
+                StatusBadgeText.Foreground = GameOverBadgeBrush;
                 break;
         }
     }
@@ -289,46 +306,116 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        switch (e.Key)
+        if (_isProcessingInput)
         {
-            case Key.Left or Key.A:
-                _engine.MoveLeft();
-                e.Handled = true;
-                break;
-            case Key.Right or Key.D:
-                _engine.MoveRight();
-                e.Handled = true;
-                break;
-            case Key.Down or Key.S:
-                _engine.MoveDown();
-                e.Handled = true;
-                break;
-            case Key.Up or Key.W:
-                _engine.RotateClockwise();
-                e.Handled = true;
-                break;
-            case Key.Space:
-                _engine.HardDrop();
-                e.Handled = true;
-                break;
-            case Key.P:
-                _engine.TogglePause();
-                e.Handled = true;
-                break;
-            case Key.R:
-                _engine.Restart();
-                e.Handled = true;
-                break;
+            e.Handled = true;
+            return;
+        }
+
+        _isProcessingInput = true;
+        try
+        {
+            // 兼容中文输入法（IME）开启时的物理按键识别，防止 WASD 失灵
+            Key key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+            _pressedKeys.Add(key);
+
+            long nowMs = _inputClock.ElapsedMilliseconds;
+            bool leftHeld = _pressedKeys.Contains(Key.Left) || _pressedKeys.Contains(Key.A);
+            bool rightHeld = _pressedKeys.Contains(Key.Right) || _pressedKeys.Contains(Key.D);
+
+            switch (key)
+            {
+                case Key.Left or Key.A:
+                    // 同时按住左右方向键时互斥抵消，避免方块高频抖动或误移
+                    if (!rightHeld && (nowMs - _lastMoveTimestampMs >= MoveThrottleMs))
+                    {
+                        _engine.MoveLeft();
+                        _lastMoveTimestampMs = nowMs;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case Key.Right or Key.D:
+                    if (!leftHeld && (nowMs - _lastMoveTimestampMs >= MoveThrottleMs))
+                    {
+                        _engine.MoveRight();
+                        _lastMoveTimestampMs = nowMs;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case Key.Down or Key.S:
+                    if (nowMs - _lastMoveTimestampMs >= MoveThrottleMs)
+                    {
+                        _engine.MoveDown();
+                        _lastMoveTimestampMs = nowMs;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case Key.Up or Key.W:
+                    // 忽略长按自动重复事件，防止快速连按旋转导致状态失控
+                    if (!e.IsRepeat && (nowMs - _lastRotateTimestampMs >= RotateThrottleMs))
+                    {
+                        _engine.RotateClockwise();
+                        _lastRotateTimestampMs = nowMs;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case Key.Space:
+                    // 硬降禁止长按连发，避免按住空格瞬间连续落底触发 GameOver
+                    if (!e.IsRepeat && (nowMs - _lastHardDropTimestampMs >= HardDropThrottleMs))
+                    {
+                        _engine.HardDrop();
+                        _lastHardDropTimestampMs = nowMs;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case Key.P:
+                    if (!e.IsRepeat)
+                    {
+                        _engine.TogglePause();
+                    }
+                    e.Handled = true;
+                    break;
+
+                case Key.R:
+                    if (!e.IsRepeat)
+                    {
+                        _engine.Restart();
+                    }
+                    e.Handled = true;
+                    break;
+
+                default:
+                    // 非法或未映射按键安全忽略，不触发任何副作用
+                    break;
+            }
+        }
+        finally
+        {
+            _isProcessingInput = false;
         }
     }
 
     private void Window_PreviewKeyUp(object sender, KeyEventArgs e)
     {
-        // 为后续输入状态机扩展预留
+        Key key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+        _pressedKeys.Remove(key);
     }
 
     private void Window_Deactivated(object sender, EventArgs e)
     {
-        // 窗口失焦处理占位
+        // 窗口失焦时清空按键集合，防止出现“粘滞键”持续触发移动
+        _pressedKeys.Clear();
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(string hexColor)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hexColor)!;
+        brush.Freeze();
+        return brush;
     }
 }
