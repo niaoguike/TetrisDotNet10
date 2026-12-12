@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Tetris .NET 10 (12×16)"
-        Width="780"
-        Height="680"
-        MinWidth="520"
+        Width="820"
+        Height="700"
+        MinWidth="540"
         MinHeight="460"
         Background="#0B1120"
         Foreground="#F8FAFC"
@@ -19,28 +19,28 @@
             <Setter Property="BorderBrush" Value="#334155"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Padding" Value="12,8"/>
         </Style>
 
         <Style x:Key="LabelCaptionStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#94A3B8"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
         <Style x:Key="MetricValueStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#F8FAFC"/>
             <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Microsoft YaHei UI"/>
-            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontSize" Value="22"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
         <Style x:Key="ActionButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="#2563EB"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Padding" Value="10,7"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
@@ -48,7 +48,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}"
-                                CornerRadius="8"
+                                CornerRadius="7"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
@@ -81,7 +81,7 @@
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="12,8"
-                Margin="0,0,0,12">
+                Margin="0,0,0,10">
             <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right"
                         Content="知道了"
@@ -101,58 +101,70 @@
             </DockPanel>
         </Border>
 
-        <!-- 自适应缩放主内容区，保证任意窗口尺寸变化下 12×16 棋盘与面板始终清晰不裁切 -->
+        <!-- 自适应缩放主内容区：单棋盘与人机双棋盘均自动等比缩放、绝不裁切 -->
         <Viewbox Grid.Row="1" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Grid Width="690" Height="560">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="416"/>
-                    <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="254"/>
-                </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 
-                <!-- 左侧：12 列 × 16 行主游戏棋盘 -->
-                <Border Grid.Column="0"
-                        Background="#0F172A"
-                        BorderBrush="#38BDF8"
-                        BorderThickness="2"
-                        CornerRadius="12"
-                        Padding="14">
-                    <Grid Width="384" Height="512">
-                        <Canvas x:Name="BoardCanvas"
-                                Width="384"
-                                Height="512"
-                                Background="#090E1A"
-                                SnapsToDevicePixels="True"/>
+                <!-- 左侧：主棋盘（单人玩家 / AI 观战 / 人机对战玩家侧） -->
+                <StackPanel Width="416">
+                    <DockPanel Margin="4,0,4,6">
+                        <TextBlock x:Name="MainBoardTitleText"
+                                   Text="主棋盘 (12×16)"
+                                   FontSize="13"
+                                   FontWeight="Bold"
+                                   Foreground="#38BDF8"/>
+                        <TextBlock x:Name="MainBoardSubInfoText"
+                                   DockPanel.Dock="Right"
+                                   Text="手动控制"
+                                   FontSize="12"
+                                   Foreground="#94A3B8"
+                                   HorizontalAlignment="Right"/>
+                    </DockPanel>
 
-                        <!-- 暂停 / 游戏结束半透明遮罩 -->
-                        <Border x:Name="OverlayPanel"
-                                Visibility="Collapsed"
-                                Background="#CC0B1120"
-                                CornerRadius="6">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
-                                <TextBlock x:Name="OverlayTitleText"
-                                           Text="已暂停"
-                                           FontSize="30"
-                                           FontWeight="Bold"
-                                           Foreground="#F8FAFC"
-                                           HorizontalAlignment="Center"/>
-                                <TextBlock x:Name="OverlaySubtitleText"
-                                           Text="按 P 键继续对局"
-                                           FontSize="14"
-                                           Foreground="#CBD5E1"
-                                           Margin="0,10,0,0"
-                                           HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-                </Border>
+                    <Border Background="#0F172A"
+                            BorderBrush="#38BDF8"
+                            BorderThickness="2"
+                            CornerRadius="12"
+                            Padding="14">
+                        <Grid Width="384" Height="512">
+                            <Canvas x:Name="BoardCanvas"
+                                    Width="384"
+                                    Height="512"
+                                    Background="#090E1A"
+                                    SnapsToDevicePixels="True"/>
 
-                <!-- 右侧：核心状态信息与控制面板 -->
-                <StackPanel Grid.Column="2" VerticalAlignment="Stretch">
-                    <!-- 标题与棋盘规格标识 -->
-                    <DockPanel Margin="0,0,0,10">
+                            <!-- 暂停 / 游戏结束半透明遮罩 -->
+                            <Border x:Name="OverlayPanel"
+                                    Visibility="Collapsed"
+                                    Background="#CC0B1120"
+                                    CornerRadius="6">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                                    <TextBlock x:Name="OverlayTitleText"
+                                               Text="已暂停"
+                                               FontSize="28"
+                                               FontWeight="Bold"
+                                               Foreground="#F8FAFC"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="OverlaySubtitleText"
+                                               Text="按 P 键继续对局"
+                                               FontSize="13.5"
+                                               Foreground="#CBD5E1"
+                                               Margin="0,10,0,0"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Center"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- 中间：信息与模式控制面板 -->
+                <StackPanel Width="264" Margin="18,22,0,0" VerticalAlignment="Top">
+                    <!-- 标题与状态徽章 -->
+                    <DockPanel Margin="0,0,0,8">
                         <TextBlock Text="TETRIS"
-                                   FontSize="24"
+                                   FontSize="22"
                                    FontWeight="ExtraBold"
                                    Foreground="#38BDF8"
                                    VerticalAlignment="Center"/>
@@ -172,35 +184,54 @@
                         </Border>
                     </DockPanel>
 
+                    <!-- 游戏模式切换（单人 / AI 观战 / 人机对战） -->
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8" Padding="8">
+                        <StackPanel>
+                            <TextBlock Text="模式切换 (AI 2-Ply 前瞻)" Style="{StaticResource LabelCaptionStyle}" Margin="2,0,0,6"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="ModeSingleButton" Grid.Column="0" Content="单人" Style="{StaticResource ActionButtonStyle}" Padding="4,6" Click="ModeSingleButton_Click"/>
+                                <Button x:Name="ModeSpectatorButton" Grid.Column="2" Content="AI观战" Style="{StaticResource ActionButtonStyle}" Background="#334155" Padding="4,6" Click="ModeSpectatorButton_Click"/>
+                                <Button x:Name="ModeVsAiButton" Grid.Column="4" Content="人机对战" Style="{StaticResource ActionButtonStyle}" Background="#334155" Padding="4,6" Click="ModeVsAiButton_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                     <!-- 当前分数（十六进制） -->
-                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
                         <StackPanel>
                             <TextBlock Text="当前分数 (HEX 十六进制)" Style="{StaticResource LabelCaptionStyle}"/>
                             <TextBlock x:Name="ScoreHexText"
                                        Text="0x0"
                                        Style="{StaticResource MetricValueStyle}"
                                        Foreground="#38BDF8"
-                                       Margin="0,2,0,0"/>
+                                       Margin="0,1,0,0"/>
                         </StackPanel>
                     </Border>
 
                     <!-- 历史最高分（十六进制，XML 持久化） -->
-                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
                         <StackPanel>
                             <TextBlock Text="历史最高分 (XML · HEX)" Style="{StaticResource LabelCaptionStyle}"/>
                             <TextBlock x:Name="HighScoreHexText"
                                        Text="0x0"
                                        Style="{StaticResource MetricValueStyle}"
                                        Foreground="#FACC15"
-                                       Margin="0,2,0,0"/>
+                                       Margin="0,1,0,0"/>
                         </StackPanel>
                     </Border>
 
                     <!-- 等级与已消行数 -->
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
@@ -210,8 +241,7 @@
                                 <TextBlock x:Name="LevelText"
                                            Text="1"
                                            Style="{StaticResource MetricValueStyle}"
-                                           FontSize="22"
-                                           Margin="0,2,0,0"/>
+                                           FontSize="20"/>
                             </StackPanel>
                         </Border>
 
@@ -221,19 +251,18 @@
                                 <TextBlock x:Name="LinesText"
                                            Text="0"
                                            Style="{StaticResource MetricValueStyle}"
-                                           FontSize="22"
-                                           Margin="0,2,0,0"/>
+                                           FontSize="20"/>
                             </StackPanel>
                         </Border>
                     </Grid>
 
                     <!-- 下一个方块预览 -->
-                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
                         <StackPanel>
-                            <TextBlock Text="下一个方块 NEXT" Style="{StaticResource LabelCaptionStyle}" Margin="0,0,0,8"/>
+                            <TextBlock Text="下一个方块 NEXT" Style="{StaticResource LabelCaptionStyle}" Margin="0,0,0,6"/>
                             <Canvas x:Name="NextPieceCanvas"
-                                    Width="104"
-                                    Height="104"
+                                    Width="96"
+                                    Height="96"
                                     Background="#090E1A"
                                     HorizontalAlignment="Center"
                                     SnapsToDevicePixels="True"/>
@@ -241,10 +270,10 @@
                     </Border>
 
                     <!-- 控制按钮 -->
-                    <Grid Margin="0,0,0,12">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
@@ -262,19 +291,70 @@
                                 Click="RestartButton_Click"/>
                     </Grid>
 
-                    <!-- 快捷键提示 -->
-                    <Border Style="{StaticResource CardBorderStyle}" Padding="12,8">
-                        <StackPanel>
-                            <TextBlock Text="操作说明" Style="{StaticResource LabelCaptionStyle}" Margin="0,0,0,4"/>
-                            <TextBlock Foreground="#CBD5E1" FontSize="11.5" LineHeight="18">
-                                <Run Text="← / → 或 A / D：左右移动"/><LineBreak/>
-                                <Run Text="↑ / W：顺时针旋转　↓ / S：软降"/><LineBreak/>
-                                <Run Text="Space：硬降　P：暂停　R：重开"/>
-                            </TextBlock>
-                        </StackPanel>
+                    <!-- 快捷键说明 -->
+                    <Border Style="{StaticResource CardBorderStyle}" Padding="10,7">
+                        <TextBlock Foreground="#CBD5E1" FontSize="11" LineHeight="17">
+                            <Run Text="←/→ 或 A/D：移动　↑/W：旋转　↓/S：软降"/><LineBreak/>
+                            <Run Text="Space：硬降　P：暂停　R：重开"/>
+                        </TextBlock>
                     </Border>
                 </StackPanel>
-            </Grid>
+
+                <!-- 右侧：人机对战模式下的 AI 独立对手棋盘（默认折叠） -->
+                <StackPanel x:Name="AiBoardSection"
+                            Width="416"
+                            Margin="18,0,0,0"
+                            Visibility="Collapsed">
+                    <DockPanel Margin="4,0,4,6">
+                        <TextBlock Text="AI 对手棋盘 (2-Ply 搜索)"
+                                   FontSize="13"
+                                   FontWeight="Bold"
+                                   Foreground="#F472B6"/>
+                        <TextBlock x:Name="AiScoreSummaryText"
+                                   DockPanel.Dock="Right"
+                                   Text="HEX: 0x0 | 行: 0"
+                                   FontFamily="Consolas, Microsoft YaHei UI"
+                                   FontSize="12"
+                                   Foreground="#F9A8D4"
+                                   HorizontalAlignment="Right"/>
+                    </DockPanel>
+
+                    <Border Background="#0F172A"
+                            BorderBrush="#EC4899"
+                            BorderThickness="2"
+                            CornerRadius="12"
+                            Padding="14">
+                        <Grid Width="384" Height="512">
+                            <Canvas x:Name="AiBoardCanvas"
+                                    Width="384"
+                                    Height="512"
+                                    Background="#090E1A"
+                                    SnapsToDevicePixels="True"/>
+
+                            <Border x:Name="AiOverlayPanel"
+                                    Visibility="Collapsed"
+                                    Background="#CC0B1120"
+                                    CornerRadius="6">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                                    <TextBlock x:Name="AiOverlayTitleText"
+                                               Text="AI 对局结束"
+                                               FontSize="26"
+                                               FontWeight="Bold"
+                                               Foreground="#F9A8D4"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="AiOverlaySubtitleText"
+                                               Text="得分：0x0"
+                                               FontSize="14"
+                                               Foreground="#CBD5E1"
+                                               Margin="0,8,0,0"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+            </StackPanel>
         </Viewbox>
     </Grid>
 </Window>
